@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>AEON // INFINITE ENGINE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#05060a; --panel:#0a0d14; --line:#1b2233;
+  --bone:#e8ecf4; --dim:#6c7891;
+  --cyan:#21e6ff; --mag:#ff2e88; --viol:#9a5cff;
+  --a1:var(--cyan); --a2:var(--mag); --a3:var(--viol);
+  --glow:0 0 12px color-mix(in srgb, var(--a1) 60%, transparent);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--void);color:var(--bone);
+  font-family:'Space Mono',ui-monospace,monospace;-webkit-tap-highlight-color:transparent}
+body{touch-action:none;overscroll-behavior:none}
+.dsp{font-family:'Chakra Petch',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.16em}
+
+/* ---------- CRT atmosphere ---------- */
+#crt{position:fixed;inset:0;z-index:90;pointer-events:none;mix-blend-mode:screen;opacity:.5;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.055) 0 1px,transparent 1px 3px)}
+#vig{position:fixed;inset:0;z-index:89;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.75) 100%)}
+@media (prefers-reduced-motion:reduce){#crt{opacity:.25}}
+
+/* ---------- layout ---------- */
+#stage{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;z-index:40;pointer-events:none;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 10px) 12px 12px}
+.bar{display:flex;gap:10px;align-items:flex-start}
+.brk{border:1px solid var(--line);background:linear-gradient(180deg,rgba(10,13,20,.92),rgba(10,13,20,.72));
+  backdrop-filter:blur(6px);position:relative}
+.brk::before,.brk::after{content:'';position:absolute;width:7px;height:7px;border:1px solid var(--a1);opacity:.9}
+.brk::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.brk::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+#idcard{padding:7px 11px 8px;min-width:0;flex:1}
+#wname{font-size:15px;line-height:1.1;color:var(--a1);text-shadow:0 0 14px color-mix(in srgb,var(--a1) 55%,transparent);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wmeta{font-size:9.5px;color:var(--dim);letter-spacing:.1em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#depth{padding:7px 10px;text-align:right}
+#depth b{display:block;font-family:'Chakra Petch';font-size:19px;line-height:1;color:var(--a2)}
+#depth span{font-size:8.5px;color:var(--dim);letter-spacing:.18em}
+
+#vitals{margin-top:9px;display:flex;gap:8px;align-items:center}
+.gauge{height:9px;flex:1;border:1px solid var(--line);background:#0a0d14;position:relative;overflow:hidden}
+.gauge i{position:absolute;inset:0;transform-origin:left;transition:transform .18s linear}
+#hpb i{background:linear-gradient(90deg,var(--a2),#ff8fc1)}
+#shb{max-width:70px}
+#shb i{background:linear-gradient(90deg,var(--a3),var(--a1))}
+.tag{font-size:8.5px;letter-spacing:.16em;color:var(--dim)}
+
+#obj{margin-top:9px;align-self:flex-start;padding:6px 10px;font-size:10.5px;max-width:min(70vw,420px)}
+#obj em{color:var(--a1);font-style:normal}
+#obj s{text-decoration:none;color:var(--dim)}
+
+#log{margin-top:auto;align-self:flex-start;max-width:min(78vw,430px);font-size:10px;line-height:1.55;
+  color:var(--dim);text-shadow:0 0 6px rgba(0,0,0,.9)}
+#log div{opacity:0;animation:in .3s forwards}
+#log b{color:var(--a1);font-weight:400}
+#log i{color:var(--a2);font-style:normal}
+@keyframes in{to{opacity:1}}
+
+/* ---------- touch ---------- */
+#touch{position:fixed;inset:auto 0 0 0;z-index:45;height:44%;display:none}
+#touch.on{display:block}
+#stick{position:absolute;left:26px;bottom:calc(env(safe-area-inset-bottom) + 26px);width:118px;height:118px;
+  border:1px solid var(--line);border-radius:50%;background:rgba(10,13,20,.5)}
+#nub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
+  border:1px solid var(--a1);background:color-mix(in srgb,var(--a1) 18%,transparent)}
+.tbtn{position:absolute;width:64px;height:64px;border-radius:50%;border:1px solid var(--line);
+  background:rgba(10,13,20,.6);display:grid;place-items:center;font-family:'Chakra Petch';font-size:10px;
+  letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+.tbtn:active{border-color:var(--a2);color:var(--a2)}
+#bFire{right:24px;bottom:calc(env(safe-area-inset-bottom) + 78px);width:82px;height:82px;
+  border-color:color-mix(in srgb,var(--a2) 50%,transparent);color:var(--a2);font-size:12px}
+#bDash{right:110px;bottom:calc(env(safe-area-inset-bottom) + 24px)}
+#bUse{right:24px;bottom:calc(env(safe-area-inset-bottom) + 18px)}
+
+/* ---------- panels / overlays ---------- */
+.sheet{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:18px;
+  background:rgba(3,4,7,.86);backdrop-filter:blur(3px)}
+.sheet.on{display:grid}
+.card{width:min(560px,100%);max-height:82vh;overflow:auto;padding:18px;border:1px solid var(--line);
+  background:linear-gradient(180deg,#0b0f17,#070a10);position:relative}
+.card h2{font-family:'Chakra Petch';text-transform:uppercase;letter-spacing:.14em;font-size:15px;color:var(--a1);margin-bottom:2px}
+.card .sub{font-size:9.5px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase;margin-bottom:14px}
+.card p{font-size:12px;line-height:1.7;color:#c3cbdb;margin-bottom:10px}
+.card h3{font-family:'Chakra Petch';font-size:10.5px;letter-spacing:.18em;color:var(--a2);text-transform:uppercase;
+  margin:16px 0 7px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.kv{font-size:11px;line-height:1.75;color:#a9b3c6}
+.kv b{color:var(--a1);font-weight:400}
+.frag{border-left:2px solid var(--a3);padding:4px 0 4px 10px;margin:8px 0;font-size:11.5px;line-height:1.6;color:#b6bfd1}
+.btn{-webkit-appearance:none;appearance:none;cursor:pointer;font-family:'Chakra Petch';text-transform:uppercase;
+  letter-spacing:.14em;font-size:11px;padding:11px 16px;color:var(--bone);background:transparent;
+  border:1px solid var(--a1);width:100%;margin-top:14px;transition:background .15s,color .15s}
+.btn:hover,.btn:focus-visible{background:var(--a1);color:#04060a;outline:none}
+.btn.ghost{border-color:var(--line);color:var(--dim)}
+.btn.ghost:hover{background:var(--line);color:var(--bone)}
+.row{display:flex;gap:8px}
+input.say{width:100%;margin-top:12px;padding:11px;background:#05070c;border:1px solid var(--line);
+  color:var(--bone);font-family:'Space Mono';font-size:12px}
+input.say:focus{outline:none;border-color:var(--a1)}
+.glyphs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.gl{width:52px;height:52px;border:1px solid var(--line);background:#05070c;font-size:22px;line-height:52px;
+  text-align:center;cursor:pointer;color:var(--bone)}
+.gl:active,.gl.hit{border-color:var(--a2);color:var(--a2)}
+#seq{margin-top:10px;font-size:18px;letter-spacing:.4em;color:var(--a3);min-height:24px}
+
+/* ---------- genesis / boot ---------- */
+#gen{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:var(--void)}
+#gen.off{display:none}
+#gen .wrap{width:min(520px,88vw);text-align:center}
+#sig{width:96px;height:96px;margin:0 auto 22px;position:relative}
+#sig div{position:absolute;inset:0;border:1px solid var(--a1);opacity:.55;
+  animation:spin 9s linear infinite}
+#sig div:nth-child(2){inset:14px;border-color:var(--a2);animation-duration:6s;animation-direction:reverse}
+#sig div:nth-child(3){inset:30px;border-color:var(--a3);animation-duration:3.4s;border-radius:50%}
+#sig div:nth-child(4){inset:43px;background:var(--a1);border:0;box-shadow:0 0 22px var(--a1);animation:pulse 1.6s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
+@media (prefers-reduced-motion:reduce){#sig div{animation:none}}
+#gtitle{font-family:'Chakra Petch';font-size:26px;letter-spacing:.34em;text-transform:uppercase;
+  color:var(--bone);text-shadow:2px 0 var(--a2),-2px 0 var(--a1)}
+#gsub{font-size:9.5px;letter-spacing:.28em;color:var(--dim);text-transform:uppercase;margin-top:8px}
+#glog{margin-top:26px;text-align:left;font-size:10.5px;line-height:1.85;color:var(--dim);height:150px;overflow:hidden}
+#glog b{color:var(--a1);font-weight:400}
+#glog .ok{color:var(--a3)}
+#gstart{max-width:280px;margin:18px auto 0}
+.cur::after{content:'▊';color:var(--a2);animation:blink .9s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:70;pointer-events:none;
+  font-family:'Chakra Petch';text-transform:uppercase;letter-spacing:.2em;font-size:17px;text-align:center;
+  opacity:0;transition:opacity .3s;color:var(--a2);text-shadow:0 0 20px color-mix(in srgb,var(--a2) 70%,transparent)}
+#toast.on{opacity:1}
+#toast small{display:block;font-family:'Space Mono';letter-spacing:.1em;font-size:10px;color:var(--dim);
+  margin-top:6px;text-transform:none;text-shadow:none}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="game"></canvas></div>
+<div id="vig"></div><div id="crt"></div>
+
+<div id="hud">
+  <div class="bar">
+    <div class="brk" id="idcard">
+      <div id="wname" class="dsp">—</div>
+      <div id="wmeta">awaiting genesis</div>
+    </div>
+    <div class="brk" id="depth"><b>0</b><span>DEPTH</span></div>
+  </div>
+  <div id="vitals">
+    <span class="tag">INTEG</span><div class="gauge" id="hpb"><i></i></div>
+    <span class="tag">CHRG</span><div class="gauge" id="shb"><i></i></div>
+  </div>
+  <div class="brk" id="obj"><em>—</em></div>
+  <div id="log"></div>
+</div>
+
+<div id="touch">
+  <div id="stick"><div id="nub"></div></div>
+  <div class="tbtn" id="bFire">FIRE</div>
+  <div class="tbtn" id="bDash">DASH</div>
+  <div class="tbtn" id="bUse">USE</div>
+</div>
+
+<div class="sheet" id="sheet"><div class="card" id="sheetCard"></div></div>
+
+<div id="gen"><div class="wrap">
+  <div id="sig"><div></div><div></div><div></div><div></div></div>
+  <div id="gtitle">AEON</div>
+  <div id="gsub">infinite engine · nothing here has existed before</div>
+  <div id="glog"></div>
+  <button class="btn" id="gstart">Begin genesis</button>
+</div></div>
+
+<div id="toast"></div>
+<script>
+/* ============================================================
+   AEON // INFINITE ENGINE
+   Every level, enemy, boss, NPC and legend is authored at runtime.
+   ============================================================ */
+(() => {
+'use strict';
+
+/* ---------------- utils ---------------- */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const lerp = (a,b,t) => a+(b-a)*t;
+const TAU = Math.PI*2;
+let RNG = mulberry32(Date.now()>>>0);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd=(a=1,b=0)=>b+RNG()*(a-b);
+const ri=(a,b)=>Math.floor(rnd(b+1,a));
+const pick=arr=>arr[Math.floor(RNG()*arr.length)];
+const hex=(c,f)=>{const n=parseInt((c||'#888').slice(1),16);let r=(n>>16&255)*f,g=(n>>8&255)*f,b=(n&255)*f;
+  return `rgb(${clamp(r|0,0,255)},${clamp(g|0,0,255)},${clamp(b|0,0,255)})`};
+const okHex=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c.trim())?c.trim():null;
+
+/* ---------------- persistent universe ---------------- */
+const WORLD = {
+  depth: 0,
+  chronicle: [],          // what the player did, world-level consequences
+  visitedThemes: [],
+  metrics: {shots:0,hits:0,kills:0,avoided:0,tiles:0,dmgTaken:0,secrets:0,talks:0,puzzles:0,seconds:0,deaths:0},
+  profile: {aggression:.5,accuracy:.5,exploration:.5,stealth:.5,social:.5,speed:.5,skill:.5},
+  npcMemory: {},          // name -> {persona, log:[]}
+  carry: null,            // an NPC who follows the player between worlds
+  assist: 0,              // silent difficulty relief
+  escalate: 0,
+  online: true
+};
+
+/* ---------------- log ---------------- */
+const LOG = $('#log');
+function log(txt, kind){
+  const d=document.createElement('div');
+  d.innerHTML = (kind==='hit'?'<i>» </i>':'<b>» </b>')+txt;
+  LOG.appendChild(d);
+  while(LOG.children.length>7) LOG.removeChild(LOG.firstChild);
+}
+const GLOG = $('#glog');
+function glog(txt, cls){
+  const d=document.createElement('div');
+  d.className = cls||'';
+  d.innerHTML = txt;
+  GLOG.appendChild(d);
+  while(GLOG.children.length>8) GLOG.removeChild(GLOG.firstChild);
+  return d;
+}
+function toast(big, small){
+  const t=$('#toast');
+  t.innerHTML = big + (small?`<small>${small}</small>`:'');
+  t.classList.add('on');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2200);
+}
+
+/* ---------------- the AI layer ---------------- */
+const AI = {
+  async ask(messages, {system, max=2400, tools}={}){
+    const body = {model:'claude-sonnet-4-6', max_tokens:1000, messages};
+    if(system) body.system = system;
+    if(tools) body.tools = tools;
+    body.max_tokens = max;
+    const r = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+    });
+    if(!r.ok) throw new Error('engine link '+r.status);
+    const data = await r.json();
+    return (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();
+  },
+  async json(messages, opts){
+    const raw = await this.ask(messages, opts);
+    const s = raw.replace(/```json|```/g,'').trim();
+    const a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if(a<0||b<0) throw new Error('malformed design');
+    return JSON.parse(s.slice(a,b+1));
+  }
+};
+
+/* ---------------- director: reads the player, writes the brief ---------------- */
+const Director = {
+  score(){
+    const m = WORLD.metrics, p = WORLD.profile;
+    if(m.shots>6) p.accuracy = clamp(m.hits/m.shots,0,1);
+    const engaged = m.kills + m.avoided;
+    if(engaged>3){ p.aggression = clamp(m.kills/engaged,0,1); p.stealth = 1-p.aggression; }
+    p.exploration = clamp(m.tiles/1400,0,1);
+    p.social = clamp(m.talks/6,0,1);
+    p.speed = clamp(1 - (m.seconds/240),0,1);
+    p.skill = clamp(.55*p.accuracy + .45*(1-clamp(m.dmgTaken/240,0,1)),0,1);
+    return p;
+  },
+  read(){
+    const p = this.score(), out = [];
+    out.push(p.aggression>.66?'fights everything head-on':p.aggression<.34?'slips past fights when possible':'picks fights selectively');
+    out.push(p.accuracy>.6?'shoots precisely':p.accuracy<.35?'sprays fire wildly':'shoots adequately');
+    out.push(p.exploration>.6?'combs every corner of a world':p.exploration<.3?'runs straight for the exit':'explores moderately');
+    if(p.social>.4) out.push('talks to everyone they meet');
+    if(p.speed>.6) out.push('moves fast, hates downtime');
+    if(WORLD.assist>0) out.push('is taking heavy damage and needs the pressure eased WITHOUT being told');
+    if(WORLD.escalate>0) out.push('is dominating and needs sharper teeth');
+    return out.join('; ');
+  },
+  brief(){
+    const past = WORLD.visitedThemes.slice(-6);
+    const chron = WORLD.chronicle.slice(-4).map((c,i)=>`${i+1}. ${c}`).join('\n') || 'Nothing has happened yet. This is the first world.';
+    const carry = WORLD.carry ? `\nA companion travels with the player and must appear in this world: ${WORLD.carry.name}, ${WORLD.carry.occupation}. They remember: ${(WORLD.npcMemory[WORLD.carry.name]?.log||[]).slice(-3).join(' | ')||'the player saved them'}.` : '';
+    return `DEPTH ${WORLD.depth} of the Aeon.
+
+PLAYER DOSSIER: ${this.read()}.
+
+CHRONICLE OF PREVIOUS WORLDS (consequences must echo forward):
+${chron}
+
+THEMES ALREADY USED — do not reuse or lightly reskin any of these: ${past.join(', ')||'none'}.${carry}
+
+Design the next world. Make it strange, specific and coherent. Avoid generic high fantasy. Lean toward: living machines, quantum ruins, drowned data-cities, fractal biology, dream architecture, industrial theology — or invent a register nobody has named yet.`;
+  }
+};
+
+const SCHEMA_SYS = `You are the level generator for AEON, a real-time top-down neon-noir action engine. You return ONLY raw JSON — no prose, no markdown fences.
+
+Every field is consumed directly by the renderer, so respect types and ranges exactly.
+
+{
+ "world_name": "2-4 words, evocative, never generic",
+ "theme": "3-6 word tag used to prevent repeats",
+ "biome":"", "terrain":"", "weather":"", "time_of_day":"", "lighting":"", "music":"style + tempo + instrument",
+ "lore": "3-4 sentences. Second person. Concrete sensory detail, no fantasy cliche.",
+ "palette": {"floor":"#rrggbb","wall":"#rrggbb","accent":"#rrggbb","glow":"#rrggbb","hazard":"#rrggbb","sky":"#rrggbb"},
+ "procedural_rules": {"layout":"cavern|grid|organic|spiral|ring","room_count":8-16,"openness":0.2-0.8,"hazard_density":0.0-0.09},
+ "objective": {"label":"imperative, 5-9 words","noun":"what the 4-7 collectibles are called (2 words)","count":4-7},
+ "hazard": {"name":"","damage":4-14},
+ "enemies": [3 items: {"name":"","behavior":"chaser|sniper|drifter|ambusher","hp":14-70,"speed":0.5-2.2,"damage":4-16,"color":"#rrggbb","glyph":"single unicode char","lore":"one line"}],
+ "boss": {"name":"","hp":420-900,"glyph":"single unicode char","color":"#rrggbb","weakness":"one line",
+   "phases":[3 items: {"name":"","attack":"volley|charge|summon|beam","taunt":"one spoken line, in character"}],
+   "reward":"name of a permanent upgrade"},
+ "npcs": [2 items: {"name":"","occupation":"","glyph":"single unicode char","color":"#rrggbb","personality":"speech register + attitude","secret":"","goal":"","opening_line":"what they say first, in voice"}],
+ "puzzle": {"name":"","hint":"a riddle whose answer is the order of the glyphs","glyphs":["4 distinct unicode chars"],"answer":[0,1,2,3 in the solving order],"reward_lore":"one revealing line"},
+ "hidden_areas":[2 items: {"name":"","lore_fragment":"one or two sentences of found text"}],
+ "environmental_storytelling":[3 short observations the player makes while walking],
+ "voice_lines":[3 things the world's inhabitants shout in combat],
+ "difficulty_parameters": {"enemy_count":8-22,"aggression":0.4-1.4,"hp_multiplier":0.8-1.6},
+ "ending_event":"one sentence describing what happens when the boss dies",
+ "level_seed":"any string"
+}
+
+Palette rule: floor and wall must be dark enough to read glowing entities against (luminance under 25%). accent and glow must be vivid. All six must be genuinely different from a default cyberpunk cyan/magenta unless the world's logic demands it.
+Adapt difficulty_parameters, layout and objective to the player dossier. Never explain your choices.`;
+
+/* ---------------- offline designer (link failure fallback) ---------------- */
+const FB = {
+  n1:['Vitrified','Drowned','Recursive','Sutured','Hollow','Cathodic','Gestating','Unspooled','Frostbit','Auroral'],
+  n2:['Loom','Marrow','Cistern','Choir','Foundry','Delta','Reliquary','Aviary','Ossuary','Switchyard'],
+  th:['fungal server-farm','tidal orrery','bone-lacquer refinery','migrating library','synthetic weather cult','magnetic reef'],
+  lay:['cavern','grid','organic','spiral','ring'],
+  pal:[['#0b1418','#122a2e','#3ef2c8','#8affe1','#ff5a4a','#031014'],
+       ['#161018','#2a1630','#ff7ad9','#ffd1f4','#ffe14a','#0d0512'],
+       ['#12130c','#26291a','#c9ff4a','#eaffb0','#ff3d6e','#080a05'],
+       ['#0d1220','#1b2340','#7f9cff','#cdd9ff','#ff9b3d','#050814']],
+  gl:['◈','⟁','✶','⌖','☍','⧉','⟠','⌬','⩊','✷'],
+  make(){
+    const p = pick(this.pal), th = pick(this.th);
+    const nm = `${pick(this.n1)} ${pick(this.n2)}`;
+    const eb = ['chaser','sniper','drifter','ambusher'];
+    return {
+      world_name:nm, theme:th, biome:th, terrain:'fractured plate', weather:'static drizzle',
+      time_of_day:'perpetual dusk', lighting:'sodium bloom', music:'slow arpeggiated dread, 72bpm',
+      lore:`You arrive in the ${nm} with the taste of someone else's memory in your mouth. The ${th} here never finished shutting down. Something is still filing you.`,
+      palette:{floor:p[0],wall:p[1],accent:p[2],glow:p[3],hazard:p[4],sky:p[5]},
+      procedural_rules:{layout:pick(this.lay),room_count:ri(9,14),openness:rnd(.7,.3),hazard_density:rnd(.06,.01)},
+      objective:{label:'Recover the scattered cores and descend',noun:'resonance core',count:ri(4,6)},
+      hazard:{name:'flux bloom',damage:8},
+      enemies:[0,1,2].map(i=>({name:`${pick(this.n1)} ${['drone','warden','remnant'][i]}`,behavior:eb[i],
+        hp:ri(18,44),speed:rnd(1.8,.7),damage:ri(5,11),color:i?p[2]:p[4],glyph:pick(this.gl),lore:'unclassified'})),
+      boss:{name:`The ${pick(this.n2)} Itself`,hp:560,glyph:'✦',color:p[4],weakness:'its own reflection',
+        phases:[{name:'Inventory',attack:'volley',taunt:'You are not on the manifest.'},
+                {name:'Correction',attack:'charge',taunt:'Hold still. This is procedure.'},
+                {name:'Deletion',attack:'summon',taunt:'I have done this to better.'}],
+        reward:'Overclock lattice'},
+      npcs:[{name:'Vess',occupation:'debt cartographer',glyph:'☖',color:p[3],personality:'clipped, transactional, secretly frightened',secret:'she sold the last visitor',goal:'buy back her own name',opening_line:"Don't touch the walls. They itemize."},
+            {name:'Oru',occupation:'organ tuner',glyph:'☗',color:p[2],personality:'gentle, rambling, speaks in maintenance terms',secret:'he is the last copy of himself',goal:'finish one honest repair',opening_line:'You run hot. Sit. I will listen to you.'}],
+      puzzle:{name:'the filing lock',hint:'Sequence them as decay does: seed, bloom, rot, ash.',glyphs:['✶','❉','⌇','⌗'],answer:[0,1,2,3],reward_lore:'The lock was never a lock. It was a confession booth.'},
+      hidden_areas:[{name:'sealed dormitory',lore_fragment:'Twelve beds. Eleven names scratched out by the same hand.'},
+                    {name:'flooded archive',lore_fragment:'The water is indexed. Every ripple has a catalogue number.'}],
+      environmental_storytelling:['Handprints on the ceiling, all the same size.','A vending machine dispensing only apologies.','The floor is warm where nobody walks.'],
+      voice_lines:['It moves like the last one!','Log it before it learns!','Nothing leaves the ledger!'],
+      difficulty_parameters:{enemy_count:ri(10,16),aggression:1,hp_multiplier:1},
+      ending_event:'The ceiling unfolds into a stairwell of light and the world begins, quietly, to file itself away.',
+      level_seed:String(Date.now())
+    };
+  }
+};
+/* ---------------- schema hardening ---------------- */
+function sanitize(d){
+  const f = FB.make();
+  const S = (v,alt)=> (typeof v==='string'&&v.trim())?v.trim():alt;
+  const N = (v,a,b,alt)=> Number.isFinite(+v)?clamp(+v,a,b):alt;
+  const G = (v,alt)=>{const s=S(v,'');return s?[...s][0]:alt};
+  const o = {};
+  o.world_name = S(d.world_name,f.world_name);
+  o.theme = S(d.theme,f.theme);
+  ['biome','terrain','weather','time_of_day','lighting','music','lore','ending_event'].forEach(k=>o[k]=S(d[k],f[k]));
+  const p = d.palette||{}, fp = f.palette;
+  o.palette = {floor:okHex(p.floor)||fp.floor, wall:okHex(p.wall)||fp.wall, accent:okHex(p.accent)||fp.accent,
+               glow:okHex(p.glow)||fp.glow, hazard:okHex(p.hazard)||fp.hazard, sky:okHex(p.sky)||fp.sky};
+  const pr = d.procedural_rules||{};
+  o.rules = {layout:['cavern','grid','organic','spiral','ring'].includes(pr.layout)?pr.layout:f.procedural_rules.layout,
+             rooms:N(pr.room_count,7,16,12), open:N(pr.openness,.15,.85,.5), hz:N(pr.hazard_density,0,.09,.03)};
+  const ob = d.objective||{};
+  o.obj = {label:S(ob.label,f.objective.label), noun:S(ob.noun,'resonance core'), count:N(ob.count,3,7,5)};
+  o.hazard = {name:S((d.hazard||{}).name,f.hazard.name), damage:N((d.hazard||{}).damage,3,16,8)};
+
+  const eArr = Array.isArray(d.enemies)&&d.enemies.length?d.enemies:f.enemies;
+  o.enemies = eArr.slice(0,4).map((e,i)=>({
+    name:S(e.name,'unnamed thing'),
+    behavior:['chaser','sniper','drifter','ambusher'].includes(e.behavior)?e.behavior:['chaser','sniper','drifter','ambusher'][i%4],
+    hp:N(e.hp,10,80,26), speed:N(e.speed,.4,2.4,1.1), damage:N(e.damage,3,18,7),
+    color:okHex(e.color)||o.palette.accent, glyph:G(e.glyph,pick(FB.gl)), lore:S(e.lore,'')
+  }));
+
+  const b = d.boss||{}; const fb = f.boss;
+  const ph = Array.isArray(b.phases)&&b.phases.length?b.phases:fb.phases;
+  o.boss = {name:S(b.name,fb.name), hp:N(b.hp,320,1000,560), glyph:G(b.glyph,'✦'),
+    color:okHex(b.color)||o.palette.hazard, weakness:S(b.weakness,fb.weakness), reward:S(b.reward,fb.reward),
+    phases:ph.slice(0,3).map((x,i)=>({name:S(x.name,'phase '+(i+1)),
+      attack:['volley','charge','summon','beam'].includes(x.attack)?x.attack:['volley','charge','summon'][i%3],
+      taunt:S(x.taunt,'...')}))};
+
+  const nArr = Array.isArray(d.npcs)&&d.npcs.length?d.npcs:f.npcs;
+  o.npcs = nArr.slice(0,3).map(n=>({name:S(n.name,'stranger'), occupation:S(n.occupation,'survivor'),
+    glyph:G(n.glyph,'☖'), color:okHex(n.color)||o.palette.glow, personality:S(n.personality,'wary'),
+    secret:S(n.secret,''), goal:S(n.goal,''), opening_line:S(n.opening_line,'You are not from the schedule.')}));
+
+  const pz = d.puzzle||{}; const fz = f.puzzle;
+  let gl = Array.isArray(pz.glyphs)?pz.glyphs.map(g=>G(g,'')).filter(Boolean):[];
+  if(gl.length<4) gl = fz.glyphs.slice();
+  gl = gl.slice(0,4);
+  let ans = Array.isArray(pz.answer)?pz.answer.map(v=>+v).filter(v=>Number.isInteger(v)&&v>=0&&v<4):[];
+  if(new Set(ans).size!==4) ans=[0,1,2,3];
+  o.puzzle = {name:S(pz.name,fz.name), hint:S(pz.hint,fz.hint), glyphs:gl, answer:ans,
+    reward_lore:S(pz.reward_lore,fz.reward_lore)};
+
+  const ha = Array.isArray(d.hidden_areas)&&d.hidden_areas.length?d.hidden_areas:f.hidden_areas;
+  o.hidden = ha.slice(0,3).map(h=>({name:S(h.name,'sealed room'), lore:S(h.lore_fragment||h.lore,'The walls remember more than you do.')}));
+  o.env = (Array.isArray(d.environmental_storytelling)?d.environmental_storytelling:f.environmental_storytelling)
+            .map(x=>S(x,'')).filter(Boolean).slice(0,4);
+  o.voices = (Array.isArray(d.voice_lines)?d.voice_lines:f.voice_lines).map(x=>S(x,'')).filter(Boolean).slice(0,4);
+  const dp = d.difficulty_parameters||{};
+  o.diff = {count:N(dp.enemy_count,6,24,13), aggr:N(dp.aggression,.35,1.5,1), hpm:N(dp.hp_multiplier,.7,1.7,1)};
+  o.seed = S(d.level_seed, String(Date.now()));
+  return o;
+}
+
+/* ---------------- world construction ---------------- */
+const T = {VOID:0, FLOOR:1, WALL:2, HAZ:3};
+const MW = 74, MH = 74, TS = 30;
+
+const M = {
+  g:new Uint8Array(MW*MH), seen:new Uint8Array(MW*MH), rooms:[],
+  at(x,y){ return (x<0||y<0||x>=MW||y>=MH)?T.VOID:this.g[y*MW+x] },
+  set(x,y,v){ if(x>=0&&y>=0&&x<MW&&y<MH) this.g[y*MW+x]=v },
+  solid(x,y){ const t=this.at(x,y); return t===T.VOID||t===T.WALL },
+  free(x,y){ return this.at(x,y)===T.FLOOR }
+};
+
+function carveRoom(r){
+  for(let y=r.y;y<r.y+r.h;y++) for(let x=r.x;x<r.x+r.w;x++) M.set(x,y,T.FLOOR);
+}
+function carveBlob(cx,cy,rad){
+  for(let y=-rad;y<=rad;y++)for(let x=-rad;x<=rad;x++){
+    const d=Math.hypot(x,y)+rnd(1.6,-.6);
+    if(d<=rad) M.set(cx+x,cy+y,T.FLOOR);
+  }
+}
+function corridor(a,b,w){
+  let x=a.x,y=a.y;
+  const step=()=>{for(let i=-w;i<=w;i++)for(let j=-w;j<=w;j++)M.set(x+i,y+j,T.FLOOR)};
+  while(x!==b.x){x+=Math.sign(b.x-x);step()}
+  while(y!==b.y){y+=Math.sign(b.y-y);step()}
+}
+
+function buildMap(L){
+  M.g.fill(T.VOID); M.seen.fill(0); M.rooms=[];
+  const {layout,rooms:want,open,hz} = L.rules;
+  const cx=MW>>1, cy=MH>>1;
+  const cw = open>.6?2:1;
+
+  if(layout==='grid'){
+    const cols=Math.ceil(Math.sqrt(want));
+    for(let i=0;i<want;i++){
+      const gx=i%cols, gy=Math.floor(i/cols);
+      const w=ri(7,12), h=ri(7,12);
+      const r={x:6+gx*Math.floor((MW-14)/cols)+ri(0,2), y:6+gy*Math.floor((MH-14)/cols)+ri(0,2), w,h};
+      r.cx=r.x+(r.w>>1); r.cy=r.y+(r.h>>1);
+      if(r.x+r.w<MH-4&&r.y+r.h<MH-4){carveRoom(r);M.rooms.push(r)}
+    }
+  } else if(layout==='ring'){
+    const R=Math.min(MW,MH)*.34;
+    for(let i=0;i<want;i++){
+      const a=i/want*TAU, rr={cx:Math.round(cx+Math.cos(a)*R), cy:Math.round(cy+Math.sin(a)*R)};
+      rr.w=rr.h=ri(6,10); rr.x=rr.cx-(rr.w>>1); rr.y=rr.cy-(rr.h>>1);
+      carveBlob(rr.cx,rr.cy,rr.w>>1); M.rooms.push(rr);
+    }
+    carveBlob(cx,cy,7);
+  } else if(layout==='spiral'){
+    let a=0,R=6;
+    for(let i=0;i<want;i++){
+      a+=.95; R+=Math.min(2.6,(Math.min(MW,MH)*.36-R)*.42+1.2);
+      const rr={cx:Math.round(cx+Math.cos(a)*R), cy:Math.round(cy+Math.sin(a)*R)};
+      rr.w=rr.h=ri(6,9); rr.x=rr.cx-(rr.w>>1); rr.y=rr.cy-(rr.h>>1);
+      carveBlob(rr.cx,rr.cy,rr.w>>1); M.rooms.push(rr);
+    }
+  } else { // cavern / organic
+    for(let i=0;i<want;i++){
+      const rr={cx:ri(10,MW-11), cy:ri(10,MH-11)};
+      rr.w=rr.h=ri(6,13); rr.x=rr.cx-(rr.w>>1); rr.y=rr.cy-(rr.h>>1);
+      if(layout==='organic') carveBlob(rr.cx,rr.cy,rr.w>>1); else carveRoom(rr);
+      M.rooms.push(rr);
+    }
+  }
+  if(!M.rooms.length){ carveBlob(cx,cy,10); M.rooms.push({cx,cy,x:cx-10,y:cy-10,w:20,h:20}); }
+  // connect in order + a couple of loops
+  for(let i=1;i<M.rooms.length;i++) corridor(M.rooms[i-1].cx!==undefined?{x:M.rooms[i-1].cx,y:M.rooms[i-1].cy}:M.rooms[i-1],{x:M.rooms[i].cx,y:M.rooms[i].cy},cw);
+  for(let k=0;k<2+Math.floor(open*3);k++){
+    const a=pick(M.rooms), b=pick(M.rooms);
+    corridor({x:a.cx,y:a.cy},{x:b.cx,y:b.cy},cw);
+  }
+  // walls hugging floors
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
+    if(M.at(x,y)!==T.VOID) continue;
+    let touch=false;
+    for(let j=-1;j<=1&&!touch;j++)for(let i=-1;i<=1;i++) if(M.at(x+i,y+j)===T.FLOOR){touch=true;break}
+    if(touch) M.set(x,y,T.WALL);
+  }
+  // hazards
+  const n=Math.floor(MW*MH*hz*.12);
+  for(let k=0;k<n;k++){
+    const x=ri(2,MW-3), y=ri(2,MH-3);
+    if(M.free(x,y)){ const r=ri(1,2);
+      for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++) if(M.free(x+i,y+j)&&Math.hypot(i,j)<=r) M.set(x+i,y+j,T.HAZ); }
+  }
+}
+
+/* ---------------- entities ---------------- */
+const E = {player:null, mobs:[], shots:[], pickups:[], npcs:[], props:[], fx:[], boss:null, portal:null};
+
+function spot(away){
+  for(let k=0;k<600;k++){
+    const r=pick(M.rooms), x=r.cx+ri(-(r.w>>1)+1,(r.w>>1)-1), y=r.cy+ri(-(r.h>>1)+1,(r.h>>1)-1);
+    if(!M.free(x,y)) continue;
+    if(away && Math.hypot(x-away.x/TS,y-away.y/TS)<12) continue;
+    return {x:(x+.5)*TS, y:(y+.5)*TS};
+  }
+  const r=M.rooms[0]; return {x:(r.cx+.5)*TS, y:(r.cy+.5)*TS};
+}
+
+function populate(L){
+  E.mobs=[];E.shots=[];E.pickups=[];E.npcs=[];E.props=[];E.fx=[];E.boss=null;E.portal=null;
+  const start = M.rooms[0];
+  const P = E.player || (E.player={hpMax:100,hp:100,dmg:14,rate:.17,spd:3.1,upgrades:[]});
+  P.x=(start.cx+.5)*TS; P.y=(start.cy+.5)*TS; P.vx=P.vy=0; P.aim=0; P.cool=0;
+  P.dash=0; P.dashCd=0; P.charge=1; P.inv=0; P.hp=Math.min(P.hpMax,P.hp+30);
+
+  const dp = L.diff, mult = dp.hpm * (1 - WORLD.assist*.12 + WORLD.escalate*.15);
+  const total = Math.round(dp.count * (1 + WORLD.escalate*.15 - WORLD.assist*.1));
+  for(let i=0;i<total;i++){
+    const t = L.enemies[i%L.enemies.length], s = spot(P);
+    E.mobs.push({...s, kind:t, hp:Math.round(t.hp*mult), hpMax:Math.round(t.hp*mult),
+      spd:t.speed*(.55+dp.aggr*.35), cool:rnd(2,.4), vx:0,vy:0, alert:false, r:11, hitT:0});
+  }
+  for(let i=0;i<L.obj.count;i++){ const s=spot(P); E.pickups.push({...s, kind:'core', got:false, r:10, t:rnd(TAU)}); }
+  L.npcs.forEach(n=>{ const s=spot(P); E.npcs.push({...s, def:n, r:13, used:false}); });
+  if(WORLD.carry){ const s=spot(P); E.npcs.push({...s, def:WORLD.carry, r:13, used:false, ally:true}); }
+  L.hidden.forEach(h=>{ const s=spot(P); E.props.push({...s, type:'cache', data:h, used:false, r:12}); });
+  { const s=spot(P); E.props.push({...s, type:'lock', data:L.puzzle, used:false, r:13}); }
+  const heals = 2 + (WORLD.assist>0?2:0);
+  for(let i=0;i<heals;i++){ const s=spot(P); E.pickups.push({...s, kind:'mend', got:false, r:9, t:rnd(TAU)}); }
+}
+
+function spawnBoss(L){
+  const b=L.boss, s=spot(E.player);
+  const hp=Math.round(b.hp*L.diff.hpm*(1-WORLD.assist*.15+WORLD.escalate*.2));
+  E.boss={...s, def:b, hp, hpMax:hp, phase:0, cool:1.2, r:26, vx:0,vy:0, hitT:0, state:'idle', t:0};
+  E.fx.push({type:'ring', x:s.x, y:s.y, t:0, life:1.1, col:b.color, max:260});
+  toast(b.name, b.phases[0].taunt);
+  log(`<i>${b.name}</i> unfolds into the world`, 'hit');
+  say(b.phases[0].taunt);
+}
+/* ---------------- input ---------------- */
+const K = {};
+const IN = {mx:0, my:0, fire:false, use:false, dash:false, jx:0, jy:0, touch:false};
+addEventListener('keydown', e=>{
+  if(e.key===' '||e.key==='Tab') e.preventDefault();
+  K[e.key.toLowerCase()]=true;
+  if(e.key==='Tab') openCodex();
+  if(e.key.toLowerCase()==='e') IN.use=true;
+  if(e.key==='Escape') closeSheet();
+});
+addEventListener('keyup', e=>{ K[e.key.toLowerCase()]=false });
+const CV = $('#game');
+CV.addEventListener('mousemove', e=>{ const r=CV.getBoundingClientRect(); IN.mx=e.clientX-r.left; IN.my=e.clientY-r.top });
+CV.addEventListener('mousedown', e=>{ if(e.button===0) IN.fire=true });
+addEventListener('mouseup', ()=>{ IN.fire=false });
+
+/* touch */
+function bindStick(){
+  const st=$('#stick'), nub=$('#nub'); let id=null, cxp=0, cyp=0;
+  const start=e=>{const t=e.changedTouches[0];id=t.identifier;const r=st.getBoundingClientRect();
+    cxp=r.left+r.width/2;cyp=r.top+r.height/2;move(e)};
+  const move=e=>{for(const t of e.touches){ if(t.identifier!==id) continue;
+    let dx=t.clientX-cxp, dy=t.clientY-cyp; const d=Math.hypot(dx,dy)||1, m=Math.min(d,52);
+    dx=dx/d*m; dy=dy/d*m; nub.style.transform=`translate(${dx}px,${dy}px)`;
+    IN.jx=dx/52; IN.jy=dy/52; }};
+  const end=e=>{for(const t of e.changedTouches){ if(t.identifier===id){id=null;IN.jx=IN.jy=0;nub.style.transform='';} }};
+  st.addEventListener('touchstart',e=>{e.preventDefault();start(e)},{passive:false});
+  st.addEventListener('touchmove',e=>{e.preventDefault();move(e)},{passive:false});
+  st.addEventListener('touchend',end); st.addEventListener('touchcancel',end);
+  const hold=(el,on,off)=>{el.addEventListener('touchstart',e=>{e.preventDefault();on()},{passive:false});
+    el.addEventListener('touchend',e=>{e.preventDefault();off&&off()},{passive:false})};
+  hold($('#bFire'),()=>IN.fire=true,()=>IN.fire=false);
+  hold($('#bDash'),()=>IN.dash=true,()=>IN.dash=false);
+  hold($('#bUse'),()=>IN.use=true);
+  if(matchMedia('(pointer:coarse)').matches){ $('#touch').classList.add('on'); IN.touch=true; }
+}
+
+/* ---------------- combat helpers ---------------- */
+function fire(from, ang, spd, dmg, col, hostile, big){
+  E.shots.push({x:from.x, y:from.y, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd, dmg, col, hostile,
+    life:big?2.6:1.7, r:big?7:4});
+}
+function hurtPlayer(n){
+  const P=E.player; if(P.inv>0) return;
+  P.hp-=n; P.inv=.5; WORLD.metrics.dmgTaken+=n;
+  E.fx.push({type:'flash', t:0, life:.22});
+  if(P.hp<=0) die();
+  else if(P.hp/P.hpMax<.3 && !WORLD.assist){ WORLD.assist=1; }
+}
+function boom(x,y,col,n=10,pow=1){
+  for(let i=0;i<n;i++){ const a=rnd(TAU), s=rnd(190,40)*pow;
+    E.fx.push({type:'p', x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, t:0, life:rnd(.6,.25), col}); }
+}
+function kill(m){
+  boom(m.x,m.y,m.kind.color,14);
+  WORLD.metrics.kills++;
+  if(rnd()<.28) E.pickups.push({x:m.x,y:m.y,kind:'mend',got:false,r:9,t:0});
+  if(rnd()<.5) say(pick(LV.voices));
+}
+function die(){
+  WORLD.metrics.deaths++; WORLD.assist=Math.min(3,WORLD.assist+1); WORLD.escalate=0;
+  const P=E.player; P.hp=Math.round(P.hpMax*.6);
+  boom(P.x,P.y,'#ff3d6e',30,1.5);
+  const s=spot(null); P.x=s.x; P.y=s.y; P.inv=2;
+  toast('reassembled','the world lost track of you for a moment');
+  log('integrity failure — reconstituted at a prior anchor','hit');
+}
+
+/* ---------------- interaction ---------------- */
+function nearest(list, max){
+  const P=E.player; let best=null, bd=max;
+  for(const o of list){ if(o.used||o.got) continue; const d=Math.hypot(o.x-P.x,o.y-P.y); if(d<bd){bd=d;best=o} }
+  return best;
+}
+function tryUse(){
+  const P=E.player;
+  const n=nearest(E.npcs,52); if(n){ openTalk(n); return }
+  const pr=nearest(E.props,52);
+  if(pr){ if(pr.type==='cache'){ pr.used=true; WORLD.metrics.secrets++; openFragment(pr.data); }
+          else openLock(pr); return }
+  if(E.portal && Math.hypot(E.portal.x-P.x,E.portal.y-P.y)<44){ descend(); return }
+  log('nothing here answers to you');
+}
+
+/* ---------------- simulation ---------------- */
+let LV = null, RUN=false, TIME=0, shake=0;
+
+function step(dt){
+  const P=E.player;
+  TIME+=dt; WORLD.metrics.seconds+=dt;
+
+  /* --- player --- */
+  let ax=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0);
+  let ay=(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0);
+  ax+=IN.jx; ay+=IN.jy;
+  const mag=Math.hypot(ax,ay);
+  if(mag>1){ax/=mag;ay/=mag}
+  const spd = P.spd*(P.dash>0?3.1:1)*60;
+  P.vx=lerp(P.vx,ax*spd,.35); P.vy=lerp(P.vy,ay*spd,.35);
+  moveBody(P,dt,13);
+  if(P.dash>0)P.dash-=dt; if(P.dashCd>0)P.dashCd-=dt; if(P.inv>0)P.inv-=dt;
+  if((K.shift||IN.dash)&&P.dashCd<=0&&mag>.1){ P.dash=.16; P.dashCd=.75; P.inv=Math.max(P.inv,.25);
+    boom(P.x,P.y,LV.palette.glow,6,.4); IN.dash=false; }
+  if(IN.use){ IN.use=false; tryUse(); }
+
+  // aim
+  if(IN.touch){ if(mag>.1) P.aim=Math.atan2(ay,ax); }
+  else P.aim=Math.atan2(IN.my-CV.height/2/DPR, IN.mx-CV.width/2/DPR);
+  P.cool-=dt;
+  if((IN.fire||K[' ']) && P.cool<=0){
+    P.cool=P.rate; WORLD.metrics.shots++;
+    fire(P,P.aim+rnd(.05,-.05),520,P.dmg,LV.palette.accent,false);
+    shake=Math.max(shake,1.4);
+  }
+  // tile hazard + exploration accounting
+  const tx=P.x/TS|0, ty=P.y/TS|0;
+  if(M.at(tx,ty)===T.HAZ){
+    P.hp-=LV.hazard.damage*dt*1.7; WORLD.metrics.dmgTaken+=LV.hazard.damage*dt*1.7;
+    if(rnd()<dt*6) boom(P.x,P.y,LV.palette.hazard,3,.3);
+    if(P.hp<=0) die();
+    else if(P.hp/P.hpMax<.3 && !WORLD.assist) WORLD.assist=1;
+  }
+  markSeen(tx,ty);
+
+  /* --- projectiles --- */
+  for(let i=E.shots.length-1;i>=0;i--){
+    const s=E.shots[i]; s.x+=s.vx*dt; s.y+=s.vy*dt; s.life-=dt;
+    if(s.life<=0||M.solid(s.x/TS|0,s.y/TS|0)){ boom(s.x,s.y,s.col,3,.35); E.shots.splice(i,1); continue }
+    if(s.hostile){
+      if(Math.hypot(s.x-P.x,s.y-P.y)<15){ hurtPlayer(s.dmg); E.shots.splice(i,1); shake=3 }
+    } else {
+      let done=false;
+      for(const m of E.mobs){ if(Math.hypot(s.x-m.x,s.y-m.y)<m.r+4){
+        m.hp-=s.dmg; m.hitT=.12; m.alert=true; WORLD.metrics.hits++; boom(s.x,s.y,m.kind.color,4,.4); done=true; break } }
+      if(!done && E.boss && Math.hypot(s.x-E.boss.x,s.y-E.boss.y)<E.boss.r+5){
+        E.boss.hp-=s.dmg; E.boss.hitT=.1; WORLD.metrics.hits++; boom(s.x,s.y,E.boss.def.color,4,.5); done=true; }
+      if(done) E.shots.splice(i,1);
+    }
+  }
+
+  /* --- mobs --- */
+  for(let i=E.mobs.length-1;i>=0;i--){
+    const m=E.mobs[i];
+    if(m.hp<=0){ kill(m); E.mobs.splice(i,1); continue }
+    if(m.hitT>0)m.hitT-=dt;
+    const d=Math.hypot(P.x-m.x,P.y-m.y), a=Math.atan2(P.y-m.y,P.x-m.x);
+    if(d<330) m.alert=true;
+    const aggr = LV.diff.aggr*(1-WORLD.assist*.16);
+    if(!m.alert){ m.vx=lerp(m.vx,Math.cos(m.t=(m.t||0)+dt*.7)*20,.05); m.vy=lerp(m.vy,Math.sin(m.t)*20,.05); }
+    else switch(m.kind.behavior){
+      case 'chaser':
+        m.vx=lerp(m.vx,Math.cos(a)*m.spd*66,.12); m.vy=lerp(m.vy,Math.sin(a)*m.spd*66,.12);
+        if(d<26&&m.cool<=0){ hurtPlayer(m.kind.damage); m.cool=.9; shake=4 }
+        break;
+      case 'sniper': {
+        const want = d<210?-1:d>300?1:0;
+        m.vx=lerp(m.vx,Math.cos(a)*want*m.spd*48,.1); m.vy=lerp(m.vy,Math.sin(a)*want*m.spd*48,.1);
+        if(m.cool<=0&&d<430){ fire(m,a,300*aggr,m.kind.damage,m.kind.color,true); m.cool=rnd(2.6,1.3)/aggr }
+        break; }
+      case 'drifter': {
+        m.t=(m.t||0)+dt*1.7;
+        const oa=a+Math.sin(m.t)*1.1;
+        m.vx=lerp(m.vx,Math.cos(oa)*m.spd*54,.07); m.vy=lerp(m.vy,Math.sin(oa)*m.spd*54,.07);
+        if(m.cool<=0&&d<300){ for(let k=-1;k<=1;k++) fire(m,a+k*.3,250*aggr,m.kind.damage*.7,m.kind.color,true); m.cool=rnd(3.4,2)/aggr }
+        break; }
+      default: { // ambusher
+        if(d>150){ m.vx=lerp(m.vx,Math.cos(a)*m.spd*40,.05); m.vy=lerp(m.vy,Math.sin(a)*m.spd*40,.05) }
+        else if(m.cool<=0){ m.vx=Math.cos(a)*m.spd*300; m.vy=Math.sin(a)*m.spd*300; m.cool=1.8/aggr; boom(m.x,m.y,m.kind.color,5,.4) }
+        if(d<28&&m.cool>1.2){ hurtPlayer(m.kind.damage*1.3); m.cool=1.8 }
+      }
+    }
+    m.cool-=dt;
+    moveBody(m,dt,m.r);
+  }
+
+  /* --- boss --- */
+  if(E.boss) stepBoss(dt);
+
+  /* --- pickups --- */
+  for(const p of E.pickups){
+    if(p.got) continue; p.t+=dt;
+    if(Math.hypot(p.x-P.x,p.y-P.y)<26){
+      p.got=true;
+      if(p.kind==='mend'){ P.hp=Math.min(P.hpMax,P.hp+22); log('integrity restored'); boom(p.x,p.y,'#7dffb0',8,.5) }
+      else { boom(p.x,p.y,LV.palette.glow,12,.7);
+        const left=E.pickups.filter(q=>q.kind==='core'&&!q.got).length;
+        log(`${LV.obj.noun} secured — <b>${left}</b> remaining`);
+        if(!left) onCoresDone();
+      }
+    }
+  }
+  /* --- fx --- */
+  for(let i=E.fx.length-1;i>=0;i--){
+    const f=E.fx[i]; f.t+=dt;
+    if(f.type==='p'){ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vx*=.94; f.vy*=.94 }
+    if(f.t>=f.life) E.fx.splice(i,1);
+  }
+  if(shake>0) shake=Math.max(0,shake-dt*12);
+
+  // silent escalation for players who are never threatened
+  if(TIME>25 && WORLD.metrics.dmgTaken<8 && !WORLD.escalate && WORLD.metrics.kills>6) WORLD.escalate=1;
+
+  syncHUD();
+}
+
+function markSeen(tx,ty){
+  for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){
+    const x=tx+i,y=ty+j; if(x<0||y<0||x>=MW||y>=MH) continue;
+    if(i*i+j*j>30) continue;
+    const k=y*MW+x; if(!M.seen[k]){ M.seen[k]=1; if(M.g[k]===T.FLOOR) WORLD.metrics.tiles++ }
+  }
+}
+
+function moveBody(o,dt,r){
+  const nx=o.x+o.vx*dt, ny=o.y+o.vy*dt;
+  if(!hits(nx,o.y,r)) o.x=nx; else o.vx*=-.2;
+  if(!hits(o.x,ny,r)) o.y=ny; else o.vy*=-.2;
+}
+function hits(x,y,r){
+  for(const [dx,dy] of [[-r,-r],[r,-r],[-r,r],[r,r],[0,0]])
+    if(M.solid((x+dx)/TS|0,(y+dy)/TS|0)) return true;
+  return false;
+}
+
+function stepBoss(dt){
+  const b=E.boss, P=E.player;
+  if(b.hitT>0)b.hitT-=dt;
+  b.t+=dt;
+  const frac=b.hp/b.hpMax;
+  const ph = frac>.66?0:frac>.33?1:2;
+  if(ph!==b.phase){ b.phase=ph; const d=b.def.phases[Math.min(ph,b.def.phases.length-1)];
+    toast(d.name, d.taunt); say(d.taunt); boom(b.x,b.y,b.def.color,26,1.4); shake=7; }
+  const a=Math.atan2(P.y-b.y,P.x-b.x), d=Math.hypot(P.x-b.x,P.y-b.y);
+  const atk=b.def.phases[Math.min(b.phase,b.def.phases.length-1)].attack;
+  const rate=(1-WORLD.assist*.15+WORLD.escalate*.2)*LV.diff.aggr;
+  if(b.state==='charge'){
+    b.charge-=dt;
+    if(d<40){ hurtPlayer(18); b.state='idle'; b.cool=1.4 }
+    if(b.charge<=0){ b.state='idle'; b.cool=1.1 }
+  } else {
+    b.vx=lerp(b.vx,Math.cos(a)*(d>200?70:d<110?-40:0),.06);
+    b.vy=lerp(b.vy,Math.sin(a)*(d>200?70:d<110?-40:0),.06);
+    b.cool-=dt*rate;
+    if(b.cool<=0){
+      b.cool=1.5+rnd(.8);
+      if(atk==='volley'){ for(let i=0;i<9;i++) fire(b,i/9*TAU+b.t,220,10,b.def.color,true,true) }
+      else if(atk==='charge'){ b.state='charge'; b.charge=.9; b.vx=Math.cos(a)*430; b.vy=Math.sin(a)*430; boom(b.x,b.y,b.def.color,10,.8) }
+      else if(atk==='beam'){ for(let i=0;i<5;i++) fire(b,a+(i-2)*.13,420,12,b.def.color,true,true) }
+      else { // summon
+        for(let i=0;i<3;i++){ const t=pick(LV.enemies), s=spot(P);
+          E.mobs.push({...s,kind:t,hp:t.hp,hpMax:t.hp,spd:t.speed,cool:1,vx:0,vy:0,alert:true,r:11,hitT:0});
+          boom(s.x,s.y,t.color,10,.7); }
+        log('the arena exhales more of them','hit');
+      }
+    }
+  }
+  moveBody(b,dt,b.r);
+  if(b.hp<=0){ bossDown(); }
+}
+/* ---------------- renderer ---------------- */
+const X = CV.getContext('2d');
+let DPR = Math.min(2, devicePixelRatio||1), VW=0, VH=0;
+function resize(){
+  DPR = Math.min(2, devicePixelRatio||1);
+  VW = innerWidth; VH = innerHeight;
+  CV.width = VW*DPR|0; CV.height = VH*DPR|0;
+  X.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize', resize);
+
+const cam = {x:0,y:0};
+function draw(){
+  const P=E.player, pal=LV.palette;
+  cam.x=lerp(cam.x,P.x-VW/2,.14); cam.y=lerp(cam.y,P.y-VH/2,.14);
+  const sx = shake>0?rnd(shake,-shake):0, sy = shake>0?rnd(shake,-shake):0;
+  X.setTransform(DPR,0,0,DPR,0,0);
+  X.fillStyle=pal.sky; X.fillRect(0,0,VW,VH);
+  X.translate(-cam.x+sx,-cam.y+sy);
+
+  const x0=Math.max(0,(cam.x/TS|0)-1), y0=Math.max(0,(cam.y/TS|0)-1);
+  const x1=Math.min(MW,x0+(VW/TS|0)+3), y1=Math.min(MH,y0+(VH/TS|0)+3);
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const t=M.at(x,y); if(t===T.VOID) continue;
+    const k=y*MW+x; if(!M.seen[k]) continue;
+    const d=Math.hypot((x+.5)*TS-P.x,(y+.5)*TS-P.y);
+    const vis = d<330 ? 1 : .34;
+    if(t===T.WALL){
+      X.fillStyle=hex(pal.wall,vis); X.fillRect(x*TS,y*TS,TS,TS);
+      if(vis>.5&&M.at(x,y+1)===T.FLOOR){ X.fillStyle=hex(pal.accent,.34); X.fillRect(x*TS,y*TS+TS-2,TS,2) }
+    } else if(t===T.HAZ){
+      X.fillStyle=hex(pal.floor,vis*.8); X.fillRect(x*TS,y*TS,TS,TS);
+      X.fillStyle=hex(pal.hazard,vis*(.35+Math.sin(TIME*3+x+y)*.12)); X.fillRect(x*TS+2,y*TS+2,TS-4,TS-4);
+    } else {
+      X.fillStyle=hex(pal.floor,vis); X.fillRect(x*TS,y*TS,TS,TS);
+      if(((x*7+y*13)%11)===0){ X.fillStyle=hex(pal.accent,vis*.1); X.fillRect(x*TS+TS/2-1,y*TS+TS/2-1,2,2) }
+    }
+  }
+
+  X.textAlign='center'; X.textBaseline='middle';
+  const glyph=(o,ch,col,size,glow)=>{
+    X.shadowColor=col; X.shadowBlur=glow||14; X.fillStyle=col;
+    X.font=`${size}px 'Chakra Petch',sans-serif`;
+    X.fillText(ch,o.x,o.y); X.shadowBlur=0;
+  };
+
+  for(const p of E.pickups){ if(p.got) continue;
+    const b=.7+Math.sin(p.t*3)*.3;
+    glyph(p, p.kind==='mend'?'✚':'◆', p.kind==='mend'?'#7dffb0':pal.glow, 18, 22*b);
+  }
+  for(const pr of E.props){
+    const col = pr.type==='lock'?pal.accent:pal.glow;
+    glyph(pr, pr.used?'▫':(pr.type==='lock'?'⌸':'▣'), pr.used?hex(col,.35):col, 20, pr.used?4:16);
+  }
+  for(const n of E.npcs){
+    glyph(n, n.def.glyph, n.def.color, 22, 18);
+    if(Math.hypot(n.x-P.x,n.y-P.y)<120){
+      X.font="10px 'Space Mono',monospace"; X.fillStyle=hex(n.def.color,.85);
+      X.fillText(n.def.name.toUpperCase(), n.x, n.y-22);
+    }
+  }
+  for(const m of E.mobs){
+    glyph(m, m.kind.glyph, m.hitT>0?'#ffffff':m.kind.color, 22, m.alert?18:8);
+    if(m.hp<m.hpMax){ X.fillStyle='rgba(0,0,0,.6)'; X.fillRect(m.x-12,m.y-19,24,3);
+      X.fillStyle=m.kind.color; X.fillRect(m.x-12,m.y-19,24*(m.hp/m.hpMax),3) }
+  }
+  if(E.boss){ const b=E.boss;
+    X.strokeStyle=hex(b.def.color,.5); X.lineWidth=2; X.beginPath();
+    X.arc(b.x,b.y,b.r+8+Math.sin(TIME*2)*4,0,TAU); X.stroke();
+    glyph(b, b.def.glyph, b.hitT>0?'#fff':b.def.color, 46, 30);
+  }
+  if(E.portal){ const p=E.portal;
+    for(let i=0;i<3;i++){ X.strokeStyle=hex(pal.glow,.6-i*.15); X.lineWidth=2; X.beginPath();
+      X.arc(p.x,p.y,16+i*9+Math.sin(TIME*2+i)*3,0,TAU); X.stroke() }
+    glyph(p,'⌖',pal.glow,20,26);
+  }
+  for(const s of E.shots){
+    X.fillStyle=s.col; X.shadowColor=s.col; X.shadowBlur=12;
+    X.beginPath(); X.arc(s.x,s.y,s.r,0,TAU); X.fill(); X.shadowBlur=0;
+  }
+  for(const f of E.fx){
+    const k=1-f.t/f.life;
+    if(f.type==='p'){ X.fillStyle=hex(f.col,k); X.fillRect(f.x-2,f.y-2,4,4) }
+    else if(f.type==='ring'){ X.strokeStyle=hex(f.col,k); X.lineWidth=3; X.beginPath();
+      X.arc(f.x,f.y,f.max*(1-k),0,TAU); X.stroke() }
+  }
+  // player
+  const inv = P.inv>0 && (TIME*20|0)%2===0;
+  X.save(); X.translate(P.x,P.y); X.rotate(P.aim);
+  X.shadowColor=pal.accent; X.shadowBlur=P.dash>0?26:14;
+  X.fillStyle=inv?'#ffffff':'#e8ecf4';
+  X.beginPath(); X.moveTo(11,0); X.lineTo(-8,7); X.lineTo(-5,0); X.lineTo(-8,-7); X.closePath(); X.fill();
+  X.restore(); X.shadowBlur=0;
+
+  const flash=E.fx.find(f=>f.type==='flash');
+  X.setTransform(DPR,0,0,DPR,0,0);
+  if(flash){ X.fillStyle=`rgba(255,46,136,${.3*(1-flash.t/flash.life)})`; X.fillRect(0,0,VW,VH) }
+  if(E.boss){ // boss bar
+    const w=Math.min(VW-40,420);
+    X.fillStyle='rgba(5,6,10,.8)'; X.fillRect(VW/2-w/2,VH-46,w,12);
+    X.fillStyle=E.boss.def.color; X.fillRect(VW/2-w/2,VH-46,w*clamp(E.boss.hp/E.boss.hpMax,0,1),12);
+    X.strokeStyle='rgba(255,255,255,.2)'; X.lineWidth=1; X.strokeRect(VW/2-w/2,VH-46,w,12);
+    X.fillStyle='#e8ecf4'; X.font="11px 'Chakra Petch',sans-serif"; X.textAlign='center';
+    X.fillText(E.boss.def.name.toUpperCase(),VW/2,VH-56);
+  }
+}
+
+/* ---------------- HUD ---------------- */
+function syncHUD(){
+  const P=E.player;
+  $('#hpb').firstElementChild.style.transform=`scaleX(${clamp(P.hp/P.hpMax,0,1)})`;
+  $('#shb').firstElementChild.style.transform=`scaleX(${clamp(1-P.dashCd/.75,0,1)})`;
+  const left=E.pickups.filter(q=>q.kind==='core'&&!q.got).length;
+  const o=$('#obj');
+  if(E.portal) o.innerHTML=`<em>Enter the aperture</em> · descend to depth ${WORLD.depth+1}`;
+  else if(E.boss) o.innerHTML=`<em>${E.boss.def.name}</em> · weakness: <s>${E.boss.def.weakness}</s>`;
+  else o.innerHTML=`<em>${LV.obj.label}</em> · ${LV.obj.noun}s left: ${left}`;
+}
+function applyLevelChrome(L){
+  const r=document.documentElement.style;
+  r.setProperty('--a1',L.palette.accent); r.setProperty('--a2',L.palette.hazard); r.setProperty('--a3',L.palette.glow);
+  $('#wname').textContent=L.world_name;
+  $('#wmeta').textContent=`${L.biome} · ${L.weather} · ${L.time_of_day}`;
+  $('#depth').firstElementChild.textContent=String(WORLD.depth);
+}
+function say(line){ if(line) log(`"${line}"`,'hit') }
+
+/* ---------------- procedural audio ---------------- */
+const AU = {ctx:null, nodes:[],
+  start(L){
+    try{
+      if(!this.ctx) this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+      this.stop();
+      const c=this.ctx, g=c.createGain(); g.gain.value=.055; g.connect(c.destination);
+      const h=[...L.music].reduce((a,ch)=>a+ch.charCodeAt(0),0);
+      const root=70+ (h%7)*11;
+      [1,1.5,2.997].forEach((mul,i)=>{
+        const o=c.createOscillator(), og=c.createGain();
+        o.type=i===2?'triangle':'sawtooth'; o.frequency.value=root*mul;
+        og.gain.value=i===2?.18:.4; o.connect(og); og.connect(g); o.start();
+        const lfo=c.createOscillator(), lg=c.createGain();
+        lfo.frequency.value=.05+i*.037; lg.gain.value=root*mul*.012;
+        lfo.connect(lg); lg.connect(o.frequency); lfo.start();
+        this.nodes.push(o,lfo);
+      });
+      const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=520;
+      this.master=g;
+    }catch(e){}
+  },
+  stop(){ this.nodes.forEach(n=>{try{n.stop()}catch(e){}}); this.nodes=[] }
+};
+
+/* ---------------- sheets ---------------- */
+const SH=$('#sheet'), CARD=$('#sheetCard');
+function openSheet(html){ CARD.innerHTML=html; SH.classList.add('on'); RUN=false }
+function closeSheet(){ SH.classList.remove('on'); RUN=true; last=performance.now() }
+SH.addEventListener('click',e=>{ if(e.target===SH) closeSheet() });
+
+function openFragment(h){
+  openSheet(`<h2>${h.name}</h2><div class="sub">recovered fragment</div>
+    <div class="frag">${h.lore}</div>
+    <button class="btn" id="x">Pocket it</button>`);
+  $('#x').onclick=closeSheet;
+  log('hidden area breached','hit');
+}
+
+function openLock(pr){
+  const z=pr.data; let entry=[];
+  openSheet(`<h2>${z.name}</h2><div class="sub">${LV.world_name} · sealed mechanism</div>
+    <p>${z.hint}</p><div id="seq"></div>
+    <div class="glyphs">${z.glyphs.map((g,i)=>`<div class="gl" data-i="${i}">${g}</div>`).join('')}</div>
+    <button class="btn ghost" id="x">Step away</button>`);
+  $('#x').onclick=closeSheet;
+  CARD.querySelectorAll('.gl').forEach(el=>el.onclick=()=>{
+    const i=+el.dataset.i; entry.push(i);
+    $('#seq').textContent=entry.map(k=>z.glyphs[k]).join(' ');
+    if(entry.length<4) return;
+    const ok = entry.every((v,k)=>v===z.answer[k]);
+    if(ok){
+      pr.used=true; WORLD.metrics.puzzles++;
+      E.player.dmg+=4; E.player.hpMax+=10; E.player.hp=E.player.hpMax;
+      openSheet(`<h2>the mechanism yields</h2><div class="sub">${z.name} · solved</div>
+        <div class="frag">${z.reward_lore}</div>
+        <p class="kv"><b>Weapon calibration +4</b> · <b>Integrity ceiling +10</b></p>
+        <button class="btn" id="y">Continue</button>`);
+      $('#y').onclick=closeSheet;
+      log('mechanism solved','hit');
+    } else {
+      entry=[]; $('#seq').textContent='— rejected —';
+      hurtPlayer(6);
+    }
+  });
+}
+
+/* ---------------- NPC dialogue (live) ---------------- */
+function openTalk(n){
+  const d=n.def, mem=WORLD.npcMemory[d.name]||(WORLD.npcMemory[d.name]={log:[]});
+  const hist = mem.log.slice(-6);
+  const render=(thinking)=>{
+    openSheet(`<h2>${d.name}</h2><div class="sub">${d.occupation} · ${LV.world_name}</div>
+      <div id="convo">${hist.map(t=>`<p>${t}</p>`).join('')||`<p>${d.opening_line}</p>`}</div>
+      ${thinking?'<p class="cur" style="color:var(--a3)">…</p>':''}
+      <input class="say" id="line" placeholder="say something" autocomplete="off">
+      <div class="row">
+        <button class="btn" id="send">Speak</button>
+        <button class="btn ghost" id="x">Leave</button>
+      </div>
+      ${WORLD.carry&&WORLD.carry.name===d.name?'':'<button class="btn ghost" id="rec">Ask them to travel with you</button>'}`);
+    $('#x').onclick=closeSheet;
+    const rec=$('#rec'); if(rec) rec.onclick=()=>{
+      WORLD.carry={...d}; mem.log.push(`<b>${d.name}:</b> travels with you now.`);
+      log(`<i>${d.name}</i> follows you into the next world`,'hit'); closeSheet();
+    };
+    const send=async()=>{
+      const el=$('#line'); const txt=(el.value||'').trim(); if(!txt) return;
+      hist.push(`<b>you:</b> ${txt}`); mem.log.push(`you: ${txt}`); render(true);
+      let reply;
+      try{
+        reply = await AI.ask([{role:'user',content:
+`You are ${d.name}, ${d.occupation}, in the world of ${LV.world_name}.
+World truth: ${LV.lore}
+Your voice: ${d.personality}. Your goal: ${d.goal}. Your secret (never state it plainly, let it leak): ${d.secret}.
+You have met this traveller before across ${WORLD.depth} worlds. What you remember: ${(mem.log.slice(-6).join(' / ')||'nothing yet')}.
+They just said: "${txt}"
+Reply in character. 1-3 sentences. No narration, no asterisks, no quotation marks. Speak only.`}],{max:220});
+      }catch(e){ reply = pick(['Say that again when the walls are quieter.','I keep no answers for free.','You talk like something that is being followed.']); }
+      hist.push(`<b>${d.name}:</b> ${reply}`); mem.log.push(`${d.name}: ${reply}`);
+      WORLD.metrics.talks++; render(false);
+      setTimeout(()=>{const i=$('#line'); if(i) i.focus()},30);
+    };
+    const sb=$('#send'); if(sb) sb.onclick=send;
+    const li=$('#line'); if(li) li.onkeydown=e=>{ if(e.key==='Enter') send() };
+  };
+  render(false);
+}
+
+/* ---------------- codex ---------------- */
+function openCodex(){
+  const p=Director.score();
+  const bar=v=>'▰'.repeat(Math.round(v*8))+'▱'.repeat(8-Math.round(v*8));
+  openSheet(`<h2>${LV.world_name}</h2><div class="sub">depth ${WORLD.depth} · ${LV.theme}</div>
+    <p>${LV.lore}</p>
+    <h3>Field notes</h3>
+    <div class="kv">${LV.env.map(e=>'· '+e).join('<br>')}</div>
+    <h3>Conditions</h3>
+    <div class="kv"><b>terrain</b> ${LV.terrain}<br><b>lighting</b> ${LV.lighting}<br>
+      <b>weather</b> ${LV.weather}<br><b>score</b> ${LV.music}<br><b>hazard</b> ${LV.hazard.name}</div>
+    <h3>Bestiary</h3>
+    <div class="kv">${LV.enemies.map(e=>`<b>${e.glyph} ${e.name}</b> — ${e.behavior}. ${e.lore}`).join('<br>')}
+      <br><b>${LV.boss.glyph} ${LV.boss.name}</b> — ${LV.boss.weakness}</div>
+    <h3>Chronicle</h3>
+    <div class="kv">${WORLD.chronicle.length?WORLD.chronicle.map((c,i)=>`<b>${i+1}.</b> ${c}`).join('<br>'):'You have not yet left a mark.'}</div>
+    <h3>How the engine reads you</h3>
+    <div class="kv">aggression ${bar(p.aggression)}<br>precision ${bar(p.accuracy)}<br>
+      curiosity ${bar(p.exploration)}<br>diplomacy ${bar(p.social)}<br>tempo ${bar(p.speed)}</div>
+    <button class="btn" id="x">Close</button>`);
+  $('#x').onclick=closeSheet;
+}
+
+/* ---------------- level flow ---------------- */
+function onCoresDone(){
+  toast('the world notices you', LV.obj.noun+'s recovered');
+  spawnBoss(LV);
+}
+function bossDown(){
+  const b=E.boss; E.boss=null;
+  boom(b.x,b.y,b.def.color,60,2); shake=10;
+  E.player.upgrades.push(b.def.reward);
+  E.player.dmg+=5; E.player.hpMax+=15; E.player.hp=E.player.hpMax;
+  E.portal={x:b.x,y:b.y};
+  toast(b.def.name+' ends', b.def.reward+' acquired');
+  log(LV.ending_event,'hit');
+  syncHUD();
+}
+async function descend(){
+  RUN=false;
+  $('#gen').classList.remove('off'); GLOG.innerHTML='';
+  $('#gstart').style.display='none';
+  $('#gtitle').textContent='DESCENDING';
+  $('#gsub').textContent=`depth ${WORLD.depth+1} · the aeon is rewriting itself`;
+  await chronicle();
+  WORLD.depth++; WORLD.visitedThemes.push(LV.theme);
+  await genesis();
+}
+async function chronicle(){
+  const m=WORLD.metrics;
+  glog('recording consequences…');
+  const facts=`In ${LV.world_name} (${LV.theme}) the traveller killed ${m.kills} of its inhabitants, took ${Math.round(m.dmgTaken)} damage, found ${m.secrets} hidden places, spoke to ${m.talks} people, and ended ${LV.boss.name}. ${LV.ending_event}`;
+  let line;
+  try{
+    line = await AI.ask([{role:'user',content:
+`${facts}\n\nWrite ONE sentence (max 30 words) of world-history: the lasting consequence this leaves behind in the wider Aeon. Past tense, concrete, no metaphor stacking. Output the sentence only.`}],{max:120});
+  }catch(e){ line = `${LV.world_name} fell quiet after ${LV.boss.name} ended, and the neighbouring worlds began, faintly, to hear it.`; }
+  WORLD.chronicle.push(line.replace(/^["']|["']$/g,''));
+  glog('<span class="ok">consequence logged</span>');
+  WORLD.metrics.kills=0; WORLD.metrics.dmgTaken=0; WORLD.metrics.secrets=0; WORLD.metrics.talks=0; TIME=0;
+}
+
+const GEN_STEPS=['reading the traveller','choosing a register nobody has used','naming the world',
+  'writing its lore','tuning palette and weather','breeding three inhabitants','forging a boss',
+  'seating its people','sealing a mechanism','laying the terrain'];
+
+async function genesis(){
+  let i=0, line=null;
+  const tick=setInterval(()=>{
+    if(line) line.className='';
+    if(i<GEN_STEPS.length) line=glog(GEN_STEPS[i++]+' <span class="cur"></span>');
+  },700);
+  let data=null;
+  try{
+    data = await AI.json([{role:'user',content:Director.brief()}],{system:SCHEMA_SYS,max:3000});
+    WORLD.online=true;
+  }catch(e){
+    WORLD.online=false;
+    glog('<b>engine link unavailable — falling back to local designer</b>');
+    data = FB.make();
+  }
+  clearInterval(tick);
+  if(line) line.className='';
+  LV = sanitize(data);
+  RNG = mulberry32([...LV.seed+LV.world_name].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7));
+  glog(`<span class="ok">${LV.world_name.toUpperCase()} materialised</span>`);
+  applyLevelChrome(LV);
+  buildMap(LV); populate(LV); AU.start(LV);
+  await new Promise(r=>setTimeout(r,520));
+  $('#gen').classList.add('off');
+  RUN=true; last=performance.now();
+  LOG.innerHTML='';
+  log(LV.lore.split('. ')[0].trim()+'.');
+  if(LV.env[0]) log(LV.env[0]);
+  if(!WORLD.online) log('offline designer engaged — worlds are thinner here','hit');
+  toast(LV.world_name, LV.obj.label);
+  syncHUD();
+}
+
+/* ---------------- loop ---------------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(RUN && LV){ step(dt); draw() }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- boot ---------------- */
+resize(); bindStick();
+glog('aeon engine · cold start');
+glog('no world in this build was authored in advance');
+glog(IN.touch?'stick to move · FIRE · DASH · USE':'wasd move · mouse aim · click fire · shift dash · e use · tab codex');
+$('#gstart').onclick=async()=>{
+  $('#gstart').style.display='none';
+  GLOG.innerHTML=''; $('#gtitle').textContent='GENESIS';
+  $('#gsub').textContent='depth 1 · designing a world for you specifically';
+  WORLD.depth=1;
+  await genesis();
+};
+requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>
